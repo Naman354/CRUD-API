@@ -1,28 +1,25 @@
-const express = require("express");
+import express from "express";
+import morgan from "morgan";
+import dotenv from "dotenv";
+import productRoutes from "./routes/productRoutes.js";
+import db from "./config/db.js";
+
+dotenv.config();
+
 const app = express();
-
-require("dotenv").config();
-
 const PORT = process.env.PORT || 5500;
 
 app.use(express.json());
+app.use(morgan("dev"));
 
-const routes = require("./routes/productRoutes");
-app.use("/api", routes);
+app.use("/api", productRoutes);
 
-
-const db = require("./config/db");
-
-db();
-
-app.listen(PORT , ()=> {
-    console.log("The server is started");
+app.get("/", (req, res) => {
+  res.send("<h1>This is the default route</h1>");
 });
 
-app.get('/' , (req, res)=> {
+db(); 
 
-    res.send(
-        "<h1> This is the default route</h1>"
-    );
-
-})
+app.listen(PORT, () => {
+  console.log(`Server is started on port ${PORT}`);
+});

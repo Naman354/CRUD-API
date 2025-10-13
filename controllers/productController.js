@@ -1,153 +1,23 @@
-const Schema_Structure = require("../models/productModel");
+import Product from "../models/productModel.js";
+import mongoose from "mongoose";
 
 const getRouteById = async (req, res) => {
-    try{
-        const {id} = req.params;
-        const info = await Schema_Structure.findById(id);
-        res.status(200).json({
-            success:true ,
-            data : info,
-            message : "Data is fetched",
-        });
-    } catch(err){
-
-        res.status(500).json(
-        {
-            success:false ,
-            message : "Error",
-        });
-    }
-}
-
-    const getRoute = async (req, res) =>{
-
-    try{
-        const info = await Schema_Structure.find({});
-
-        res.status(200).json({
-            success:true ,
-            data : info,
-            message : "All the data is fetched",
-        });
-
-    }
-    catch(err){
-
-        res.status(500).json(
-        {
-            success:false ,
-            message : "Error",
-        });
-    }
-}
-
-const postRoute = async (req, res) => {
-    console.log(req.body)
-    try{
-        const {name, price, description, category, stock} = req.body;
-        const response = await Schema_Structure.create({name, price, description, category, stock});
-
-        res.status(200).json({
-            success:true, 
-            data:response,
-            message : "New Data Added",
-        });
-    }
-    catch(error){
-        console.log(error)
-        res.status(500).json({
-            success:false,
-            message :"Error",
-        });
-    }
-
-}
-
-const patchRoute = async (req, res) => {
-    try{
-        const {id} = req.params;
-        const {name, price, description, category, stock} = req.body;
-        
-        const updates={};
-        if (typeof name !== "undefined") updates.name=name;
-        if (typeof price !== "undefined") updates.price=price;
-        if (typeof description !== "undefined") updates.description=description;
-        if (typeof stock !== "undefined") updates.stock=stock;
-        if (typeof category !== "undefined") updates.category=category;
-
-        updates.updatedAt = Date.now();
-
-        const patch = await Schema_Structure.findByIdAndUpdate(id, updates, {
-            new: true,
-            runValidators: true
-        });
-        
-        res.status(200).json({
-            success:true,
-            data : patch,
-            message : "Data Updated"
-        });
-    }
-    
-    catch(err){
-        res.status(500).json({
-            success:false,
-            message:"Error",
-        });
-    }
-}
-
-const deleteRoute = async (req, res) => {
-    try{
-        const {id} = req.params;
-
-        await Schema_Structure.findByIdAndDelete(id);
-
-        res.status(200).json({
-            success:true,
-            message:"Route Deleted",
-        });
-            
-    } catch(err) {
-
-        res.status(500).json({
-            success:false,
-            message:"Error"
-        });
-
-    }
-
-}
-
-const putRoute = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
-
-    if (!Object.keys(updates).length) {
-      return res.status(400).json({
-        success: false,
-        message: "No update data provided",
-      });
+    
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid product ID" });
     }
 
-    const put = await Schema_Structure.findByIdAndUpdate(
-      id,
-      { ...updates, updatedAt: new Date() },
-      { new: true, runValidators: true }
-    );
-
-    if (!put) {
-      return res.status(404).json({
-        success: false,
-        message: "Document not found",
-      });
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: "Product not found" });
     }
 
     res.status(200).json({
       success: true,
-      data: put,
-      message: "Data Updated",
+      data: product,
+      message: "Product fetched successfully",
     });
   } catch (err) {
     res.status(500).json({
@@ -157,11 +27,147 @@ const putRoute = async (req, res) => {
   }
 };
 
-module.exports = {
-    getRouteById,
-    deleteRoute,
-    putRoute,
-    patchRoute,
-    postRoute,
-    getRoute,
-}
+const getRoute = async (req, res) => {
+  try {
+    const products = await Product.find({});
+    if (!products.length) {
+      return res.status(200).json({ success: true, data: [], message: "No products found" });
+    }
+    res.status(200).json({
+      success: true,
+      data: products,
+      message: "All products fetched successfully",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const postRoute = async (req, res) => {
+  try {
+    const { name, price, description, category, stock } = req.body;
+
+    const existing = await Product.findOne({ name });
+    if (existing) {
+      return res.status(409).json({ success: false, message: "Product already exists" });
+    }
+
+    const newProduct = await Product.create({ name, price, description, category, stock });
+
+    res.status(201).json({
+      success: true,
+      data: newProduct,
+      message: "Product created successfully",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const patchRoute = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid product ID" });
+    }
+
+    const updatedProduct = await Product.findByIdAndUpdate(id, updates, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!updatedProduct) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: updatedProduct,
+      message: "Product updated successfully",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const putRoute = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid product ID" });
+    }
+
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ success: false, message: "No update data provided" });
+    }
+
+    const updatedProduct = await Product.findByIdAndUpdate(
+      id,
+      updates,
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedProduct) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: updatedProduct,
+      message: "Product updated successfully",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const deleteRoute = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid product ID" });
+    }
+
+    const deletedProduct = await Product.findByIdAndDelete(id);
+
+    if (!deletedProduct) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Product deleted successfully",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+export const control = {
+  postRoute,
+  getRoute,
+  getRouteById,
+  putRoute,
+  deleteRoute,
+  patchRoute,
+};

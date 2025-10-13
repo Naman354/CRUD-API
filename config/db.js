@@ -1,20 +1,20 @@
-const mongoose = require("mongoose");
 
-require("dotenv").config();
+import mongoose from "mongoose";
+import dotenv from "dotenv";
 
-const db = () => {
+dotenv.config();
 
-    mongoose.connect(process.env.DATABASE_URL, {
-        useNewUrlParser: true,  
-        useUnifiedTopology: true,
-    })
-    .then(() => {
-        console.log("MongoDB connected successfully");
-    })
-    .catch((error) => {          
-        console.error("Problem with database:", error.message);
-        process.exit(1);
+const db = async () => {
+  try {
+    await mongoose.connect(process.env.DATABASE_URL, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
     });
+    console.log("MongoDB connected successfully");
+  } catch (error) {
+    console.error("Problem with database:", error.message);
+    process.exit(1);
+  }
 };
 
-module.exports = db;
+export default db;
