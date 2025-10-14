@@ -31,7 +31,7 @@ const getRoute = async (req, res) => {
   try {
     const products = await Product.find({});
     if (!products.length) {
-      return res.status(200).json({ success: true, data: [], message: "No products found" });
+      return res.status(204).json({ success: true, data: [], message: "No products found" });
     }
     res.status(200).json({
       success: true,
@@ -65,7 +65,7 @@ const postRoute = async (req, res) => {
   } catch (err) {
     res.status(500).json({
       success: false,
-      message: err.message || "Internal Server Error",
+      message: "Failed to create product. Please try again later.",
     });
   }
 };
@@ -153,6 +153,7 @@ const deleteRoute = async (req, res) => {
 
     res.status(200).json({
       success: true,
+      data: deletedProduct,
       message: "Product deleted successfully",
     });
   } catch (err) {

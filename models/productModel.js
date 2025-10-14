@@ -23,7 +23,9 @@ const productSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
+mongoose.connection.on("connected", () => {
+  console.log("Connected to:", mongoose.connection.name);
+});
 const Product = mongoose.model("Product", productSchema);
 
 export default Product; 
